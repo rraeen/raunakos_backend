@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "572866827208",
+    "project_id": "raunakos",
+    "storage_bucket": "raunakos.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:572866827208:android:a0ec02d8c237efeb0ee6fd",
+        "android_client_info": {
+          "package_name": "com.example.raunakos"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCw8j3SWrjkwJKhuJGkUVu-GecefvooD3Y"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

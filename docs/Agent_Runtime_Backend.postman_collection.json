@@ -1,0 +1,624 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "Agent Runtime Backend",
+    "description": "REST APIs for the Agent Runtime Backend.\n\n**Setup**\n1. Set `baseUrl` (default http://192.168.1.20:8000).\n2. Run Auth → Register or Login — token is saved to `accessToken`.\n3. Protected routes use Bearer `{{accessToken}}`.\n\n**WebSocket (manual)**\n- URL: `ws://192.168.1.20:8000/ws/chat?token={{accessToken}}`\n- Send: `{\"type\":\"chat.message\",\"conversation_id\":null,\"message\":\"Hello\"}`\n- Events: `connected`, `status`, `token`, `done`, `outbound_event`, `error`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://192.168.1.20:8000"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "conversationId",
+      "value": ""
+    },
+    {
+      "key": "taskId",
+      "value": ""
+    },
+    {
+      "key": "memoryId",
+      "value": ""
+    },
+    {
+      "key": "knowledgeId",
+      "value": ""
+    },
+    {
+      "key": "fcmToken",
+      "value": ""
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET Health",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "Liveness check. Returns `{ success, data: { status: ok } }`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.access_token) {",
+                  "  pm.collectionVariables.set('accessToken', json.data.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"demo@example.com\",\n  \"name\": \"Demo User\",\n  \"password\": \"secret12\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register",
+            "description": "Create account. Saves JWT to `accessToken`."
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.access_token) {",
+                  "  pm.collectionVariables.set('accessToken', json.data.access_token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"demo@example.com\",\n  \"password\": \"secret12\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login",
+            "description": "Authenticate. Saves JWT to `accessToken`."
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/auth/me",
+            "description": "Current authenticated user profile."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat",
+      "item": [
+        {
+          "name": "Send Message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.conversation_id) {",
+                  "  pm.collectionVariables.set('conversationId', json.data.conversation_id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Hello\",\n  \"conversation_id\": null\n}"
+            },
+            "url": "{{baseUrl}}/api/chat/message",
+            "description": "Primary chat endpoint. Pass `conversation_id` for follow-ups, or null to start a new conversation. Saves `conversationId` from response."
+          }
+        },
+        {
+          "name": "Send Reminder Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Remind me to drink water after 2 minutes\",\n  \"conversation_id\": \"{{conversationId}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/chat/message",
+            "description": "Example that triggers the reminder tool."
+          }
+        },
+        {
+          "name": "Get History",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/chat/history/{{conversationId}}",
+            "description": "Conversation history for the given conversation_id."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tasks",
+      "item": [
+        {
+          "name": "Create Task",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.task_id) {",
+                  "  pm.collectionVariables.set('taskId', json.data.task_id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"task_type\": \"reminder\",\n  \"wake_at\": \"2026-07-21T12:00:00Z\",\n  \"prompt\": \"Manual reminder: check email\",\n  \"conversation_id\": null,\n  \"metadata\": {}\n}"
+            },
+            "url": "{{baseUrl}}/api/tasks",
+            "description": "Create a scheduled task manually. Saves `taskId`."
+          }
+        },
+        {
+          "name": "List Tasks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/tasks",
+            "description": "List tasks for the current user."
+          }
+        },
+        {
+          "name": "Get Task",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}",
+            "description": "Get a single task by id (must belong to current user)."
+          }
+        },
+        {
+          "name": "Update Task",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"Updated reminder text\",\n  \"priority\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}",
+            "description": "Update task fields (prompt, wake_at, status, priority, metadata)."
+          }
+        },
+        {
+          "name": "Cancel Task",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/tasks/{{taskId}}",
+            "description": "Cancel a task (sets status cancelled)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Memory",
+      "item": [
+        {
+          "name": "List Memories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/memory",
+            "description": "List long-term / semantic / episodic memories for the user."
+          }
+        },
+        {
+          "name": "Create Memory",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.memory_id) {",
+                  "  pm.collectionVariables.set('memoryId', json.data.memory_id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"I prefer short answers\",\n  \"type\": \"long_term\",\n  \"importance_score\": 0.8\n}"
+            },
+            "url": "{{baseUrl}}/api/memory",
+            "description": "Create a memory. Saves `memoryId`."
+          }
+        },
+        {
+          "name": "Delete Memory",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/memory/{{memoryId}}",
+            "description": "Delete a memory owned by the current user."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Knowledge",
+      "item": [
+        {
+          "name": "Upload Knowledge",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.success && json.data && json.data.items && json.data.items[0]) {",
+                  "  pm.collectionVariables.set('knowledgeId', json.data.items[0].knowledge_id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Product Notes\",\n  \"content\": \"Agent Runtime is an event-driven backend that schedules tasks, stores memories, and uses MiniLM embeddings for RAG.\",\n  \"source\": \"manual\"\n}"
+            },
+            "url": "{{baseUrl}}/api/knowledge/upload",
+            "description": "Chunk + embed (MiniLM) and store knowledge. Saves first chunk `knowledgeId`."
+          }
+        },
+        {
+          "name": "List Knowledge",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/knowledge",
+            "description": "List indexed knowledge chunks for the user (embeddings omitted from response)."
+          }
+        },
+        {
+          "name": "Delete Knowledge",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/knowledge/{{knowledgeId}}",
+            "description": "Delete a knowledge chunk by id."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tools",
+      "item": [
+        {
+          "name": "List Tools",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/tools",
+            "description": "List registered tools (datetime, reminder, echo, rag_search, ...)."
+          }
+        },
+        {
+          "name": "Execute Tool - datetime",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"parameters\": {\n    \"timezone\": \"Asia/Kolkata\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/tools/datetime/execute",
+            "description": "Manually execute the datetime tool."
+          }
+        },
+        {
+          "name": "Execute Tool - echo",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"parameters\": {\n    \"hello\": \"world\"\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/tools/echo/execute",
+            "description": "Dev echo tool."
+          }
+        },
+        {
+          "name": "Execute Tool - rag_search",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"parameters\": {\n    \"query\": \"Agent Runtime scheduling\",\n    \"top_k\": 3\n  }\n}"
+            },
+            "url": "{{baseUrl}}/api/tools/rag_search/execute",
+            "description": "Semantic search over user knowledge. `user_id` is injected from the auth token."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Runtime",
+      "item": [
+        {
+          "name": "Status",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/runtime/status",
+            "description": "Current runtime state (idle / busy phases)."
+          }
+        },
+        {
+          "name": "Manual Wakeup",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Manual runtime wakeup\",\n  \"conversation_id\": null,\n  \"payload\": {}\n}"
+            },
+            "url": "{{baseUrl}}/api/runtime/wakeup",
+            "description": "Trigger a MANUAL_WAKE event through the agent runtime."
+          }
+        },
+        {
+          "name": "Reload",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/runtime/reload",
+            "description": "Stub reload endpoint (returns reloaded timestamp)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "item": [
+        {
+          "name": "Get Profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users/profile",
+            "description": "Get current user profile."
+          }
+        },
+        {
+          "name": "Update Profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Demo User Updated\",\n  \"timezone\": \"Asia/Kolkata\"\n}"
+            },
+            "url": "{{baseUrl}}/api/users/profile",
+            "description": "Update name and/or timezone."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Devices",
+      "item": [
+        {
+          "name": "Register FCM Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fcm_token\": \"{{fcmToken}}\",\n  \"platform\": \"android\",\n  \"device_id\": \"optional-device-id\"\n}"
+            },
+            "url": "{{baseUrl}}/api/devices/register",
+            "description": "Register/upsert an FCM device token for the authenticated user."
+          }
+        },
+        {
+          "name": "Unregister FCM Token",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/devices/{{fcmToken}}",
+            "description": "Remove an FCM token for the current user."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "Test Simple",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Hello from notification test\",\n  \"speak\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/notifications/test",
+            "description": "Dispatch assistant_message via WebSocket (if online) or FCM."
+          }
+        },
+        {
+          "name": "Test Message",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Hi Raunak\",\n  \"speak\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/notifications/test/message"
+          }
+        },
+        {
+          "name": "Test Reminder",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Time to take a break\",\n  \"speak\": true\n}"
+            },
+            "url": "{{baseUrl}}/api/notifications/test/reminder"
+          }
+        },
+        {
+          "name": "Test Tool Result",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Tool completed successfully.\",\n  \"speak\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/notifications/test/tool"
+          }
+        },
+        {
+          "name": "Test Raw Event",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"event_type\": \"notification\",\n  \"message\": \"Custom outbound event\",\n  \"speak\": false,\n  \"metadata\": {}\n}"
+            },
+            "url": "{{baseUrl}}/api/notifications/test/event"
+          }
+        }
+      ]
+    },
+    {
+      "name": "WebSocket (docs)",
+      "item": [
+        {
+          "name": "WS Chat Instructions",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "## WebSocket Chat\n\nPostman → New → WebSocket Request\n\n**Connect**\n```\nws://192.168.1.20:8000/ws/chat?token={{accessToken}}\n```\n\n**Send**\n```json\n{\"type\":\"chat.message\",\"conversation_id\":null,\"message\":\"Hello\"}\n```\n\n**Server events**\n- `connected`\n- `status`\n- `token` (chunked reply)\n- `done` (includes conversation_id, task_ids)\n- `outbound_event` (unified delivery envelope when online)\n- `error`"
+          }
+        }
+      ]
+    }
+  ]
+}

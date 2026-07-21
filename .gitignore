@@ -1,0 +1,13 @@
+# Local secrets (Firebase service account, etc.)
+secrets/
+firebase-credentials.json
+*.pem
+.env
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
